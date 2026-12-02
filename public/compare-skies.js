@@ -58,7 +58,8 @@
     const first = one.length===1?one[0]:null, second=two.length===1?two[0]:null;
     if (!first || !second) { result.textContent = 'There is no matching nighttime forecast for both places at ' + clock.format(at) + '. Try another hour.'; return; }
     function cloud(data, row) {
-      return data.source_freshness?.nws_sky_fresh && Number.isFinite(row?.cloud_percent) && row.cloud_percent>=0 && row.cloud_percent<=100 ? row.cloud_percent : null;
+      const issued=Date.parse(data.source_freshness?.nws_sky_updated_at||"");
+      return data.source_freshness?.nws_sky_fresh && Number.isFinite(issued) && Date.now()-issued<=12*3600000 && issued<=Date.now()+600000 && Number.isFinite(row?.cloud_percent) && row.cloud_percent>=0 && row.cloud_percent<=100 ? row.cloud_percent : null;
     }
     const a = cloud(homeData, first);
     const b = cloud(otherData, second);
