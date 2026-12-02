@@ -141,7 +141,7 @@ if(oval){
  oval.addEventListener("error",()=>{oval.hidden=true;document.getElementById("loc-noaa-error").hidden=false});
 }
 document.addEventListener("aurora-location-live-data",event=>paintKp(event.detail));
-document.addEventListener("aurora-location-live-error",()=>{const s=document.getElementById("loc-kp-chart-status");if(s)s.textContent="The live feed is unavailable. No chart values are being estimated."});
+document.addEventListener("aurora-location-live-error",()=>{const s=document.getElementById("loc-kp-chart-status");document.getElementById("loc-kp-chart")?.replaceChildren();if(s)s.textContent="The live feed is unavailable. No chart values are being estimated."});
 initMap();
 })();`;
 export function locationVisualScript(l,r,state,locations){
