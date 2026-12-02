@@ -23,7 +23,7 @@
   }
 
   function hours(data) {
-    return (data?.night_hours || []).filter(row => Date.parse(row.time) + 3600000 > Date.now());
+    return (Array.isArray(data?.night_hours) ? data.night_hours : []).filter(row => row && Number.isFinite(Date.parse(row.time)) && Date.parse(row.time) + 3600000 > Date.now());
   }
 
   function analytics(name) {
@@ -54,11 +54,12 @@
     if (!fresh(otherData, other.value)) { result.textContent = 'The second forecast is unavailable. Use Refresh to check again.'; return; }
 
     const at = Date.parse(hour.value);
-    const first = rows.find(row => Date.parse(row.time) === at);
-    const second = hours(otherData).find(row => Date.parse(row.time) === at);
-    if (!second) { result.textContent = 'There is no matching nighttime forecast for both places at ' + clock.format(at) + '. Try another hour.'; return; }
+    const one = rows.filter(row => Date.parse(row.time) === at), two = hours(otherData).filter(row => Date.parse(row.time) === at);
+    const first = one.length===1?one[0]:null, second=two.length===1?two[0]:null;
+    if (!first || !second) { result.textContent = 'There is no matching nighttime forecast for both places at ' + clock.format(at) + '. Try another hour.'; return; }
     function cloud(data, row) {
-      return data.source_freshness?.nws_sky_fresh && Number.isFinite(row.cloud_percent) ? row.cloud_percent : null;
+      const issued=Date.parse(data.source_freshness?.nws_sky_updated_at||"");
+      return data.source_freshness?.nws_sky_fresh && Number.isFinite(issued) && Date.now()-issued<=12*3600000 && issued<=Date.now()+600000 && Number.isFinite(row?.cloud_percent) && row.cloud_percent>=0 && row.cloud_percent<=100 ? row.cloud_percent : null;
     }
     const a = cloud(homeData, first);
     const b = cloud(otherData, second);
@@ -67,7 +68,7 @@
       : a === b ? 'The forecasts give both places the same cloud cover.'
       : (a < b ? homeOption.text : otherOption.text) + ' has the clearer forecast sky.';
     result.textContent = clock.format(at) + ' · ' + homeOption.text + ': ' + describe(a) + '. ' +
-      otherOption.text + ': ' + describe(b) + '. ' + interpretation + ' Check NOAA’s short-term aurora map before setting out.';
+      otherOption.text + ': ' + describe(b) + '. ' + interpretation + ' This compares clouds only, not aurora visibility. Check NOAA’s short-term aurora map before setting out.';
     const key = home.value + '/' + other.value;
     if (a !== null && b !== null && key !== lastMeasured) {
       analytics('aurora_region_comparison');
